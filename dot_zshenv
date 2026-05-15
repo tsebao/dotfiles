@@ -1,0 +1,2 @@
+# 跳过 /etc/zsh/zshrc 里的 compinit，由 ~/.zshrc 自己管理
+skip_global_compinit=1

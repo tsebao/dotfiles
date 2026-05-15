@@ -35,22 +35,28 @@ if [[ "$OSTYPE" == darwin* ]]; then
 fi
 
 # =====================================================================
-# Completion — zstyle 必须在 compinit 之前设置
-# =====================================================================
-zstyle ':completion:*' menu select
-zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
-zstyle ':completion:*' group-name ''
-
-# =====================================================================
-# Zim — 轻量插件管理，纯本地，不联网
+# Zim — 只加载插件，不管 completion（我们自己管）
 # =====================================================================
 ZIM_HOME=${ZDOTDIR:-$HOME}/.zim
 if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-$HOME}/.zimrc ]]; then
     [[ -f ${ZIM_HOME}/zimfw.zsh ]] && source ${ZIM_HOME}/zimfw.zsh init -q 2>/dev/null
 fi
 [[ -f ${ZIM_HOME}/init.zsh ]] && source ${ZIM_HOME}/init.zsh
+
+# =====================================================================
+# Completion — 完全自己控制，不依赖任何框架
+# =====================================================================
+autoload -Uz compinit
+if [[ -f ${ZDOTDIR:-$HOME}/.zcompdump && -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh-24) ]]; then
+    compinit -C
+else
+    compinit
+fi
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+zstyle ':completion:*' group-name ''
 
 # =====================================================================
 # 历史
