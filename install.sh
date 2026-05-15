@@ -68,6 +68,54 @@ github_url() {
     fi
 }
 
+# ---- 安装基础依赖 ----
+install_prerequisites() {
+    local missing=()
+    has git  || missing+=(git)
+    has zsh  || missing+=(zsh)
+
+    [ ${#missing[@]} -eq 0 ] && { ok "依赖齐全（git, zsh）"; return; }
+
+    log "安装依赖：${missing[*]}"
+
+    local SUDO=""
+    [ "$(id -u)" -ne 0 ] && has sudo && SUDO="sudo"
+
+    if [ "$(uname -s)" = "Darwin" ]; then
+        # macOS
+        if ! has brew; then
+            log "安装 Homebrew"
+            /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)" \
+                || die "Homebrew 安装失败"
+            if   [ -x /opt/homebrew/bin/brew ]; then eval "$(/opt/homebrew/bin/brew shellenv)"
+            elif [ -x /usr/local/bin/brew    ]; then eval "$(/usr/local/bin/brew shellenv)"
+            fi
+        fi
+        brew install "${missing[@]}"
+    elif has apt-get; then
+        DEBIAN_FRONTEND=noninteractive $SUDO apt-get update -y >/dev/null
+        DEBIAN_FRONTEND=noninteractive $SUDO apt-get install -y "${missing[@]}"
+    elif has dnf; then
+        $SUDO dnf install -y "${missing[@]}"
+    elif has yum; then
+        $SUDO yum install -y "${missing[@]}"
+    elif has pacman; then
+        $SUDO pacman -Sy --needed --noconfirm "${missing[@]}"
+    elif has apk; then
+        $SUDO apk add --no-cache "${missing[@]}"
+    elif has zypper; then
+        $SUDO zypper --non-interactive install "${missing[@]}"
+    else
+        die "缺少 ${missing[*]} 且未找到包管理器，请手动安装"
+    fi
+
+    # 验证
+    for cmd in "${missing[@]}"; do
+        has "$cmd" || die "$cmd 安装后仍不可用"
+    done
+    ok "依赖已安装：${missing[*]}"
+}
+
 # ---- 安装 chezmoi ----
 install_chezmoi() {
     if has chezmoi; then
@@ -122,11 +170,13 @@ install_chezmoi() {
 main() {
     log "开始引导环境"
 
-    # 确保 curl 和 git 存在
+    # 确保最基本的 curl 存在（后面所有下载都依赖它）
     has curl || die "请先安装 curl"
-    has git  || die "请先安装 git"
 
     setup_mirror
+
+    # 安装基础依赖（git, zsh, curl）
+    install_prerequisites
     install_chezmoi
 
     # 初始化并 apply
