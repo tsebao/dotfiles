@@ -138,6 +138,19 @@ main() {
     fi
 
     log "chezmoi init --apply"
+
+    # 预写配置文件，避免 chezmoi init 交互（管道执行时 stdin 不可用）
+    local chezmoi_config="$HOME/.config/chezmoi/chezmoi.toml"
+    if [ ! -f "$chezmoi_config" ]; then
+        mkdir -p "$(dirname "$chezmoi_config")"
+        cat > "$chezmoi_config" << TOML
+[data]
+    email = "${CHEZMOI_EMAIL:-noreply@example.com}"
+    name = "${CHEZMOI_NAME:-$(whoami)}"
+    github_mirror = "${MIRROR:-https://ghfast.top}"
+TOML
+    fi
+
     chezmoi init --apply "$repo_url"
 
     printf '\n\033[1;32m✅ 完成！\033[0m 开启新会话或执行：\033[1;34mexec zsh\033[0m\n'

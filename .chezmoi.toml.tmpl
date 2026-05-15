@@ -2,7 +2,7 @@
 # 存储在 ~/.config/chezmoi/chezmoi.toml（每台机器独立）
 
 [data]
-    email = "{{ promptStringOnce . "email" "Email address" }}"
-    name = "{{ promptStringOnce . "name" "Full name" }}"
+    email = "{{ promptStringOnce . "email" "Email address" | default "noreply@example.com" }}"
+    name = "{{ promptStringOnce . "name" "Full name" | default "User" }}"
     # GitHub 镜像地址（默认 ghfast.top，留空则直连）
     github_mirror = "{{ promptStringOnce . "github_mirror" "GitHub mirror URL (default: https://ghfast.top, leave empty for direct)" | default "https://ghfast.top" }}"
