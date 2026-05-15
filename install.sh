@@ -195,8 +195,8 @@ main() {
         mkdir -p "$(dirname "$chezmoi_config")"
         cat > "$chezmoi_config" << TOML
 [data]
-    email = "${CHEZMOI_EMAIL:-noreply@example.com}"
-    name = "${CHEZMOI_NAME:-$(whoami)}"
+    email = "${CHEZMOI_EMAIL:-tsebao@users.noreply.github.com}"
+    name = "${CHEZMOI_NAME:-bao}"
     github_mirror = "${MIRROR:-https://ghfast.top}"
 TOML
     fi
