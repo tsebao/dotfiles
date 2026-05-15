@@ -1,0 +1,58 @@
+#!/bin/bash
+# chezmoi:template:left-delimiter="{{" right-delimiter="}}"
+#
+# 安装 Atuin — 仅首次运行
+set -euo pipefail
+
+log()  { printf '\033[1;34m==> %s\033[0m\n' "$*"; }
+ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
+has()  { command -v "$1" >/dev/null 2>&1; }
+
+BIN_DIR="$HOME/.local/bin"
+
+if has atuin || [ -x "$BIN_DIR/atuin" ]; then
+    ok "Atuin 已存在"
+    exit 0
+fi
+
+log "安装 Atuin"
+
+OS="{{ .chezmoi.os }}"
+ARCH="{{ .chezmoi.arch }}"
+
+case "$OS/$ARCH" in
+    linux/amd64)    TARGET="x86_64-unknown-linux-gnu" ;;
+    linux/arm64)    TARGET="aarch64-unknown-linux-gnu" ;;
+    darwin/arm64)   TARGET="aarch64-apple-darwin" ;;
+    darwin/amd64)   TARGET="x86_64-apple-darwin" ;;
+    *)              echo "ERROR: 不支持 $OS/$ARCH" >&2; exit 1 ;;
+esac
+
+# 获取最新版本号（通过 redirect header，不依赖 API）
+{{ if .github_mirror -}}
+RELEASES_URL="{{ .github_mirror }}/https://github.com/atuinsh/atuin/releases/latest"
+{{ else -}}
+RELEASES_URL="https://github.com/atuinsh/atuin/releases/latest"
+{{ end -}}
+VERSION="$(curl -fsSI --retry 3 --max-time 10 "$RELEASES_URL" 2>/dev/null \
+    | grep -i '^location:' | grep -o 'tag/[^[:space:]]*' | sed 's|tag/||')"
+[ -n "$VERSION" ] || { echo "ERROR: 无法获取 Atuin 版本" >&2; exit 1; }
+
+{{ if .github_mirror -}}
+DOWNLOAD_URL="{{ .github_mirror }}/https://github.com/atuinsh/atuin/releases/download/${VERSION}/atuin-${TARGET}.tar.gz"
+{{ else -}}
+DOWNLOAD_URL="https://github.com/atuinsh/atuin/releases/download/${VERSION}/atuin-${TARGET}.tar.gz"
+{{ end -}}
+
+TMPDIR="$(mktemp -d)"
+trap 'rm -rf "$TMPDIR"' EXIT
+
+log "下载 Atuin $VERSION ($TARGET)"
+curl -fsSL --retry 3 "$DOWNLOAD_URL" | tar -xzf - -C "$TMPDIR"
+
+BIN_PATH="$(find "$TMPDIR" -name atuin -type f | head -1)"
+[ -n "$BIN_PATH" ] || { echo "ERROR: tarball 中未找到 atuin" >&2; exit 1; }
+
+mkdir -p "$BIN_DIR"
+install -m 0755 "$BIN_PATH" "$BIN_DIR/atuin"
+ok "Atuin $VERSION 已安装"

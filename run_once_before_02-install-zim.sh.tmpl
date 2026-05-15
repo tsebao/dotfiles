@@ -1,0 +1,26 @@
+#!/bin/bash
+# chezmoi:template:left-delimiter="{{" right-delimiter="}}"
+#
+# 安装 Zim — 仅首次运行
+set -euo pipefail
+
+log()  { printf '\033[1;34m==> %s\033[0m\n' "$*"; }
+ok()   { printf '\033[1;32m  ✓ %s\033[0m\n' "$*"; }
+
+ZIM_HOME="${ZIM_HOME:-${ZDOTDIR:-$HOME}/.zim}"
+
+if [ -d "$ZIM_HOME" ] && [ -f "$ZIM_HOME/zimfw.zsh" ]; then
+    ok "Zim 已存在"
+    exit 0
+fi
+
+log "安装 Zim"
+
+{{ if .github_mirror -}}
+INSTALL_URL="{{ .github_mirror }}/https://raw.githubusercontent.com/zimfw/install/master/install.zsh"
+{{ else -}}
+INSTALL_URL="https://raw.githubusercontent.com/zimfw/install/master/install.zsh"
+{{ end -}}
+
+curl -fsSL --retry 3 "$INSTALL_URL" | zsh -s - -q
+ok "Zim 安装完成"

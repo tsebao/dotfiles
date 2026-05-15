@@ -1,0 +1,60 @@
+# ~/.aliases — Shell 别名（被 .zshrc 加载）
+# 独立文件方便定制，不影响主配置
+
+# ---- 导航 ----
+alias ..='cd ..'
+alias ...='cd ../..'
+alias ....='cd ../../..'
+alias ~='cd ~'
+alias -- -='cd -'
+
+# ---- 列表 ----
+alias ll='ls -lAh --color=auto' 2>/dev/null || alias ll='ls -lAhG'
+alias la='ls -A --color=auto' 2>/dev/null || alias la='ls -AG'
+alias l='ls -CF'
+
+# ---- 安全 ----
+alias rm='rm -i'
+alias cp='cp -i'
+alias mv='mv -i'
+
+# ---- 工具增强 ----
+alias grep='grep --color=auto'
+alias fgrep='fgrep --color=auto'
+alias egrep='egrep --color=auto'
+alias df='df -h'
+alias du='du -h'
+alias free='free -h'
+
+# ---- 网络 ----
+alias ip='curl -s https://httpbin.org/ip | grep -o '"'"'[0-9.]*'"'"''
+alias localip='hostname -I | awk "{print \$1}"'
+alias ports='ss -tulanp'
+
+# ---- Git ----
+alias g='git'
+alias gs='git status -sb'
+alias ga='git add'
+alias gc='git commit'
+alias gd='git diff'
+alias gl='git log --oneline -20'
+alias gp='git push'
+alias gpl='git pull --rebase'
+alias gco='git checkout'
+alias gb='git branch'
+alias gst='git stash'
+
+# ---- Docker ----
+alias d='docker'
+alias dc='docker compose'
+alias dps='docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"'
+
+# ---- 快捷 ----
+alias cls='clear'
+alias h='history'
+alias j='jobs -l'
+alias path='echo -e ${PATH//:/\\n}'
+alias now='date +"%Y-%m-%d %H:%M:%S"'
+
+# ---- 文件大小 ----
+alias dud='du -d 1 -h | sort -rh | head -20'

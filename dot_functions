@@ -1,0 +1,86 @@
+# ~/.functions — 实用 Shell 函数（被 .zshrc 加载）
+# 灵感来自 mathiasbynens/dotfiles
+
+# 创建目录并进入
+mkd() {
+    mkdir -p "$@" && cd "$_"
+}
+
+# 解压万能命令
+extract() {
+    if [ -f "$1" ]; then
+        case "$1" in
+            *.tar.bz2) tar xjf "$1" ;;
+            *.tar.gz)  tar xzf "$1" ;;
+            *.tar.xz)  tar xJf "$1" ;;
+            *.bz2)     bunzip2 "$1" ;;
+            *.rar)     unrar x "$1" ;;
+            *.gz)      gunzip "$1" ;;
+            *.tar)     tar xf "$1" ;;
+            *.tbz2)    tar xjf "$1" ;;
+            *.tgz)     tar xzf "$1" ;;
+            *.zip)     unzip "$1" ;;
+            *.Z)       uncompress "$1" ;;
+            *.7z)      7z x "$1" ;;
+            *.zst)     zstd -d "$1" ;;
+            *)         echo "'$1' cannot be extracted" ;;
+        esac
+    else
+        echo "'$1' is not a valid file"
+    fi
+}
+
+# 快速 HTTP 服务器
+serve() {
+    local port="${1:-8000}"
+    if command -v python3 >/dev/null 2>&1; then
+        python3 -m http.server "$port"
+    elif command -v python >/dev/null 2>&1; then
+        python -m SimpleHTTPServer "$port"
+    else
+        echo "Python not found"
+    fi
+}
+
+# 查找进程
+psg() {
+    ps aux | grep -v grep | grep -i "$@"
+}
+
+# 文件/目录大小
+fs() {
+    if du -b /dev/null > /dev/null 2>&1; then
+        du -sbh "${@:-.}"
+    else
+        du -sh "${@:-.}"
+    fi
+}
+
+# 对比压缩效果（来自 mathiasbynens）
+gz() {
+    local origsize gzipsize ratio
+    origsize=$(wc -c < "$1")
+    gzipsize=$(gzip -c "$1" | wc -c)
+    ratio=$(echo "$gzipsize * 100 / $origsize" | bc -l)
+    printf "orig: %d bytes\ngzip: %d bytes\nratio: %.2f%%\n" \
+        "$origsize" "$gzipsize" "$ratio"
+}
+
+# 用默认编辑器打开（如果没参数就打开当前目录）
+e() {
+    if [ $# -eq 0 ]; then
+        ${EDITOR:-vim} .
+    else
+        ${EDITOR:-vim} "$@"
+    fi
+}
+
+# 快速查找文件
+ff() {
+    find . -type f -iname "*$1*"
+}
+
+# 快速查找目录
+fd() {
+    find . -type d -iname "*$1*"
+}

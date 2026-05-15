@@ -1,0 +1,8 @@
+# chezmoi 配置模板 — 首次 `chezmoi init` 时交互生成
+# 存储在 ~/.config/chezmoi/chezmoi.toml（每台机器独立）
+
+[data]
+    email = "{{ promptStringOnce . "email" "Email address" }}"
+    name = "{{ promptStringOnce . "name" "Full name" }}"
+    # GitHub 镜像地址（默认 ghfast.top，留空则直连）
+    github_mirror = "{{ promptStringOnce . "github_mirror" "GitHub mirror URL (default: https://ghfast.top, leave empty for direct)" | default "https://ghfast.top" }}"

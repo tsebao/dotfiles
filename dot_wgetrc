@@ -1,0 +1,10 @@
+# ~/.wgetrc — wget 默认配置
+
+# 重试次数
+tries = 3
+
+# 超时
+timeout = 10
+
+# 不检查证书（某些内网环境需要）
+#check_certificate = off

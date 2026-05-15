@@ -1,0 +1,8 @@
+# Atuin — 纯本地模式，不同步，不联网
+auto_sync = false
+update_check = false
+style = "compact"
+inline_height = 30
+
+[daemon]
+enabled = false

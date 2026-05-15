@@ -1,0 +1,13 @@
+# ~/.curlrc — curl 默认配置
+
+# 跟随重定向
+location
+
+# 失败时静默（不显示错误页面 HTML）
+fail
+
+# 显示错误信息
+show-error
+
+# 连接超时
+connect-timeout = 10
