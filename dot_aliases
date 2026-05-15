@@ -27,7 +27,7 @@ alias du='du -h'
 alias free='free -h'
 
 # ---- 网络 ----
-alias ip='curl -s https://httpbin.org/ip | grep -o '"'"'[0-9.]*'"'"''
+alias myip='curl -s https://httpbin.org/ip | grep -o '"'"'[0-9.]*'"'"''
 alias localip='hostname -I | awk "{print \$1}"'
 alias ports='ss -tulanp'
 
