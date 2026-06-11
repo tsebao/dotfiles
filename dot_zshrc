@@ -1,17 +1,6 @@
-# ~/.zshrc — dotfile friendly + automation safe
-
-# =====================================================================
-# Automation guard
-# =====================================================================
-_zsh_automation_mode=0
-
-if [[ -n "$ZSH_AUTOMATION" || -n "$CI" || -n "$NO_ZSHRC" || "$TERM" == "dumb" ]]; then
-    _zsh_automation_mode=1
-fi
-
-if [[ ! -o interactive ]]; then
-    _zsh_automation_mode=1
-fi
+```zsh
+# ~/.zshrc — 极速启动，零网络请求
+# 目标：< 50ms 启动时间
 
 # =====================================================================
 # 环境变量
@@ -22,7 +11,7 @@ export PAGER=${PAGER:-less}
 export LESS='-R --mouse'
 
 # =====================================================================
-# PATH
+# PATH — typeset -U 自动去重
 # =====================================================================
 typeset -U path fpath
 path=(
@@ -38,44 +27,37 @@ path=(
 )
 
 # =====================================================================
-# Homebrew static PATH
+# Homebrew（macOS only）
 # =====================================================================
 if [[ "$OSTYPE" == darwin* ]]; then
-    [[ -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
-    [[ -d /usr/local/bin ]] && path=(/usr/local/bin /usr/local/sbin $path)
+    if   [[ -x /opt/homebrew/bin/brew ]]; then eval "$(/opt/homebrew/bin/brew shellenv)"
+    elif [[ -x /usr/local/bin/brew    ]]; then eval "$(/usr/local/bin/brew shellenv)"
+    fi
 fi
 
 # =====================================================================
-# Zim
+# Zim — 只加载插件，不管 completion（我们自己管）
 # =====================================================================
 ZIM_HOME=${ZDOTDIR:-$HOME}/.zim
-if (( ! _zsh_automation_mode )); then
-    if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-$HOME}/.zimrc ]]; then
-        [[ -f ${ZIM_HOME}/zimfw.zsh ]] && source ${ZIM_HOME}/zimfw.zsh init -q 2>/dev/null
-    fi
-    [[ -f ${ZIM_HOME}/init.zsh ]] && source ${ZIM_HOME}/init.zsh
+if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-$HOME}/.zimrc ]]; then
+    [[ -f ${ZIM_HOME}/zimfw.zsh ]] && source ${ZIM_HOME}/zimfw.zsh init -q 2>/dev/null
 fi
-
-# 禁止 command-not-found 花式提示
-unfunction command_not_found_handler 2>/dev/null
+[[ -f ${ZIM_HOME}/init.zsh ]] && source ${ZIM_HOME}/init.zsh
 
 # =====================================================================
-# Completion
+# Completion — 完全自己控制，不依赖任何框架
 # =====================================================================
-if (( ! _zsh_automation_mode )); then
-    autoload -Uz compinit
-    if [[ -f ${ZDOTDIR:-$HOME}/.zcompdump && -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh-24) ]]; then
-        compinit -C
-    else
-        compinit
-    fi
-
-    zstyle ':completion:*' menu select
-    zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
-    zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-    zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
-    zstyle ':completion:*' group-name ''
+autoload -Uz compinit
+if [[ -f ${ZDOTDIR:-$HOME}/.zcompdump && -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh-24) ]]; then
+    compinit -C
+else
+    compinit
 fi
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+zstyle ':completion:*' group-name ''
 
 # =====================================================================
 # 历史
@@ -83,19 +65,12 @@ fi
 HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history
 HISTSIZE=100000
 SAVEHIST=100000
-
 setopt EXTENDED_HISTORY
 setopt HIST_EXPIRE_DUPS_FIRST
 setopt HIST_IGNORE_DUPS
 setopt HIST_IGNORE_SPACE
 setopt SHARE_HISTORY
 setopt INC_APPEND_HISTORY
-
-if (( ! _zsh_automation_mode )); then
-    setopt HIST_VERIFY
-else
-    unsetopt HIST_VERIFY 2>/dev/null
-fi
 
 # =====================================================================
 # 选项
@@ -107,85 +82,69 @@ setopt PUSHD_SILENT
 setopt INTERACTIVE_COMMENTS
 setopt NO_BEEP
 
-if (( ! _zsh_automation_mode )); then
-    setopt CORRECT
-else
-    unsetopt CORRECT CORRECT_ALL 2>/dev/null
-fi
+# 禁用 zsh 命令纠错提示，避免 command not found 时弹出确认
+unsetopt CORRECT
+unsetopt CORRECT_ALL
 
 # =====================================================================
 # 键绑定
 # =====================================================================
-if (( ! _zsh_automation_mode )); then
-    bindkey -e
-    bindkey '^[[A' history-search-backward
-    bindkey '^[[B' history-search-forward
-    bindkey '^[[3~' delete-char
-    bindkey '^[[H' beginning-of-line
-    bindkey '^[[F' end-of-line
-    bindkey '^[b' backward-word
-    bindkey '^[f' forward-word
-fi
+bindkey -e
+bindkey '^[[A' history-search-backward
+bindkey '^[[B' history-search-forward
+bindkey '^[[3~' delete-char
+bindkey '^[[H' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[b' backward-word
+bindkey '^[f' forward-word
 
 # =====================================================================
 # Autosuggestions
 # =====================================================================
-if (( ! _zsh_automation_mode )); then
-    ZSH_AUTOSUGGEST_STRATEGY=(history completion)
-    ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
-    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
-fi
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
 
 # =====================================================================
 # Python venv 自动激活/退出
 # =====================================================================
-if (( ! _zsh_automation_mode )); then
-    autoload -U add-zsh-hook
-
-    _auto_activate_venv() {
-        if [[ -n "$VIRTUAL_ENV" ]]; then
-            local venv_parent="${VIRTUAL_ENV:h}"
-            if [[ "$PWD"/ != "$venv_parent"/* && "$PWD" != "$venv_parent" ]]; then
-                deactivate 2>/dev/null
-            fi
+autoload -U add-zsh-hook
+_auto_activate_venv() {
+    if [[ -n "$VIRTUAL_ENV" ]]; then
+        local venv_parent="${VIRTUAL_ENV:h}"
+        if [[ "$PWD"/ != "$venv_parent"/* && "$PWD" != "$venv_parent" ]]; then
+            deactivate 2>/dev/null
         fi
-
-        local dir="$PWD"
-        for (( i=0; i<3; i++ )); do
-            [[ "$dir" == "/" ]] && break
-            for name in .venv venv env; do
-                if [[ -f "$dir/$name/bin/activate" && "$VIRTUAL_ENV" != "$dir/$name" ]]; then
-                    source "$dir/$name/bin/activate"
-                    return
-                fi
-            done
-            dir="${dir:h}"
+    fi
+    local dir="$PWD"
+    for (( i=0; i<3; i++ )); do
+        [[ "$dir" == "/" ]] && break
+        for name in .venv venv env; do
+            if [[ -f "$dir/$name/bin/activate" && "$VIRTUAL_ENV" != "$dir/$name" ]]; then
+                source "$dir/$name/bin/activate"
+                return
+            fi
         done
-    }
-
-    add-zsh-hook chpwd _auto_activate_venv
-    _auto_activate_venv
-fi
+        dir="${dir:h}"
+    done
+}
+add-zsh-hook chpwd _auto_activate_venv
+_auto_activate_venv
 
 # =====================================================================
 # 工具初始化
 # =====================================================================
-if (( ! _zsh_automation_mode )); then
-    (( $+commands[starship] )) && eval "$(starship init zsh)"
-    (( $+commands[atuin] )) && eval "$(atuin init zsh --disable-up-arrow)"
-fi
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+(( $+commands[atuin] )) && eval "$(atuin init zsh --disable-up-arrow)"
 
 # =====================================================================
-# aliases/functions
+# 别名 & 函数（独立文件，方便定制）
 # =====================================================================
 [[ -f ~/.aliases ]] && source ~/.aliases
 [[ -f ~/.functions ]] && source ~/.functions
 
 # =====================================================================
-# local
+# 本地覆盖（不纳入版本管理）
 # =====================================================================
-[[ -f ~/.zshrc.env ]] && source ~/.zshrc.env
-
-if (( ! _zsh_automation_mode )); then
-    [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
-fi
+[[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+```
