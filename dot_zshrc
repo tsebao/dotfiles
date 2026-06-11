@@ -1,13 +1,29 @@
-# ~/.zshrc — fast, no prompts, no network, automation-safe
+# ~/.zshrc — dotfile friendly + automation safe
 
-# 非交互 shell 直接退出
-[[ -o interactive ]] || return
+# =====================================================================
+# Automation guard
+# =====================================================================
+_zsh_automation_mode=0
 
+if [[ -n "$ZSH_AUTOMATION" || -n "$CI" || -n "$NO_ZSHRC" || "$TERM" == "dumb" ]]; then
+    _zsh_automation_mode=1
+fi
+
+if [[ ! -o interactive ]]; then
+    _zsh_automation_mode=1
+fi
+
+# =====================================================================
+# 环境变量
+# =====================================================================
 export LANG=${LANG:-en_US.UTF-8}
 export EDITOR=${EDITOR:-vim}
 export PAGER=${PAGER:-less}
 export LESS='-R --mouse'
 
+# =====================================================================
+# PATH
+# =====================================================================
 typeset -U path fpath
 path=(
     $HOME/.local/bin
@@ -21,37 +37,49 @@ path=(
     $path
 )
 
-# Homebrew：不执行 brew shellenv，避免慢启动/卡住
+# =====================================================================
+# Homebrew static PATH
+# =====================================================================
 if [[ "$OSTYPE" == darwin* ]]; then
     [[ -d /opt/homebrew/bin ]] && path=(/opt/homebrew/bin /opt/homebrew/sbin $path)
     [[ -d /usr/local/bin ]] && path=(/usr/local/bin /usr/local/sbin $path)
 fi
 
+# =====================================================================
 # Zim
+# =====================================================================
 ZIM_HOME=${ZDOTDIR:-$HOME}/.zim
-if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-$HOME}/.zimrc ]]; then
-    [[ -f ${ZIM_HOME}/zimfw.zsh ]] && source ${ZIM_HOME}/zimfw.zsh init -q 2>/dev/null
+if (( ! _zsh_automation_mode )); then
+    if [[ ! ${ZIM_HOME}/init.zsh -nt ${ZDOTDIR:-$HOME}/.zimrc ]]; then
+        [[ -f ${ZIM_HOME}/zimfw.zsh ]] && source ${ZIM_HOME}/zimfw.zsh init -q 2>/dev/null
+    fi
+    [[ -f ${ZIM_HOME}/init.zsh ]] && source ${ZIM_HOME}/init.zsh
 fi
-[[ -f ${ZIM_HOME}/init.zsh ]] && source ${ZIM_HOME}/init.zsh
 
-# 禁用 command-not-found 花式提示
+# 禁止 command-not-found 花式提示
 unfunction command_not_found_handler 2>/dev/null
 
+# =====================================================================
 # Completion
-autoload -Uz compinit
-if [[ -f ${ZDOTDIR:-$HOME}/.zcompdump && -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh-24) ]]; then
-    compinit -C
-else
-    compinit
+# =====================================================================
+if (( ! _zsh_automation_mode )); then
+    autoload -Uz compinit
+    if [[ -f ${ZDOTDIR:-$HOME}/.zcompdump && -n ${ZDOTDIR:-$HOME}/.zcompdump(#qN.mh-24) ]]; then
+        compinit -C
+    else
+        compinit
+    fi
+
+    zstyle ':completion:*' menu select
+    zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
+    zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
+    zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
+    zstyle ':completion:*' group-name ''
 fi
 
-zstyle ':completion:*' menu select
-zstyle ':completion:*' matcher-list 'm:{a-z}={A-Z}' 'r:|[._-]=* r:|=*'
-zstyle ':completion:*' list-colors ${(s.:.)LS_COLORS}
-zstyle ':completion:*:descriptions' format '%F{yellow}-- %d --%f'
-zstyle ':completion:*' group-name ''
-
-# History
+# =====================================================================
+# 历史
+# =====================================================================
 HISTFILE=${ZDOTDIR:-$HOME}/.zsh_history
 HISTSIZE=100000
 SAVEHIST=100000
@@ -63,12 +91,15 @@ setopt HIST_IGNORE_SPACE
 setopt SHARE_HISTORY
 setopt INC_APPEND_HISTORY
 
-# 禁止任何交互纠错/确认
-unsetopt CORRECT
-unsetopt CORRECT_ALL
-unsetopt HIST_VERIFY
+if (( ! _zsh_automation_mode )); then
+    setopt HIST_VERIFY
+else
+    unsetopt HIST_VERIFY 2>/dev/null
+fi
 
-# Options
+# =====================================================================
+# 选项
+# =====================================================================
 setopt AUTO_CD
 setopt AUTO_PUSHD
 setopt PUSHD_IGNORE_DUPS
@@ -76,21 +107,85 @@ setopt PUSHD_SILENT
 setopt INTERACTIVE_COMMENTS
 setopt NO_BEEP
 
-# Key bindings
-bindkey -e
-bindkey '^[[A' history-search-backward
-bindkey '^[[B' history-search-forward
-bindkey '^[[3~' delete-char
-bindkey '^[[H' beginning-of-line
-bindkey '^[[F' end-of-line
-bindkey '^[b' backward-word
-bindkey '^[f' forward-word
+if (( ! _zsh_automation_mode )); then
+    setopt CORRECT
+else
+    unsetopt CORRECT CORRECT_ALL 2>/dev/null
+fi
 
-# Autosuggestions：只用 history，别用 completion，避免卡顿
-ZSH_AUTOSUGGEST_STRATEGY=(history)
-ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
-ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+# =====================================================================
+# 键绑定
+# =====================================================================
+if (( ! _zsh_automation_mode )); then
+    bindkey -e
+    bindkey '^[[A' history-search-backward
+    bindkey '^[[B' history-search-forward
+    bindkey '^[[3~' delete-char
+    bindkey '^[[H' beginning-of-line
+    bindkey '^[[F' end-of-line
+    bindkey '^[b' backward-word
+    bindkey '^[f' forward-word
+fi
 
+# =====================================================================
+# Autosuggestions
+# =====================================================================
+if (( ! _zsh_automation_mode )); then
+    ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+    ZSH_AUTOSUGGEST_BUFFER_MAX_SIZE=20
+    ZSH_AUTOSUGGEST_HIGHLIGHT_STYLE='fg=8'
+fi
+
+# =====================================================================
+# Python venv 自动激活/退出
+# =====================================================================
+if (( ! _zsh_automation_mode )); then
+    autoload -U add-zsh-hook
+
+    _auto_activate_venv() {
+        if [[ -n "$VIRTUAL_ENV" ]]; then
+            local venv_parent="${VIRTUAL_ENV:h}"
+            if [[ "$PWD"/ != "$venv_parent"/* && "$PWD" != "$venv_parent" ]]; then
+                deactivate 2>/dev/null
+            fi
+        fi
+
+        local dir="$PWD"
+        for (( i=0; i<3; i++ )); do
+            [[ "$dir" == "/" ]] && break
+            for name in .venv venv env; do
+                if [[ -f "$dir/$name/bin/activate" && "$VIRTUAL_ENV" != "$dir/$name" ]]; then
+                    source "$dir/$name/bin/activate"
+                    return
+                fi
+            done
+            dir="${dir:h}"
+        done
+    }
+
+    add-zsh-hook chpwd _auto_activate_venv
+    _auto_activate_venv
+fi
+
+# =====================================================================
+# 工具初始化
+# =====================================================================
+if (( ! _zsh_automation_mode )); then
+    (( $+commands[starship] )) && eval "$(starship init zsh)"
+    (( $+commands[atuin] )) && eval "$(atuin init zsh --disable-up-arrow)"
+fi
+
+# =====================================================================
 # aliases/functions
+# =====================================================================
 [[ -f ~/.aliases ]] && source ~/.aliases
 [[ -f ~/.functions ]] && source ~/.functions
+
+# =====================================================================
+# local
+# =====================================================================
+[[ -f ~/.zshrc.env ]] && source ~/.zshrc.env
+
+if (( ! _zsh_automation_mode )); then
+    [[ -f ~/.zshrc.local ]] && source ~/.zshrc.local
+fi
