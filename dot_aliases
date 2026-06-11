@@ -13,10 +13,6 @@ alias ll='ls -lAh --color=auto' 2>/dev/null || alias ll='ls -lAhG'
 alias la='ls -A --color=auto' 2>/dev/null || alias la='ls -AG'
 alias l='ls -CF'
 
-# ---- 安全 ----
-alias rm='rm -i'
-alias cp='cp -i'
-alias mv='mv -i'
 
 # ---- 工具增强 ----
 alias grep='grep --color=auto'
